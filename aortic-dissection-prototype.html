@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aortic Dissection Detection Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #2d3748;
+            font-size: 28px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-icon {
+            font-size: 32px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 15px;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .stat {
+            flex: 1;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #e53e3e;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2d3748;
+            font-size: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .checkbox-group {
+            margin-top: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .checkbox-item:hover {
+            background: #f7fafc;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-item label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: normal;
+        }
+
+        .alert-panel {
+            display: none;
+        }
+
+        .alert-panel.active {
+            display: block;
+        }
+
+        .alert-box {
+            border: 3px solid #e53e3e;
+            background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(229, 62, 62, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 15px rgba(229, 62, 62, 0);
+            }
+        }
+
+        .alert-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .alert-icon {
+            font-size: 36px;
+        }
+
+        .alert-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #c53030;
+        }
+
+        .alert-subtitle {
+            font-size: 14px;
+            color: #742a2a;
+            margin-top: 5px;
+        }
+
+        .risk-factors-list {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .risk-factors-list h4 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .risk-factors-list ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .risk-factors-list li {
+            padding: 6px 0;
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .risk-factors-list li:before {
+            content: "⚠️ ";
+            margin-right: 8px;
+        }
+
+        .recommendation-box {
+            background: #742a2a;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .recommendation-box h4 {
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .recommendation-box p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .contraindication-box {
+            background: #fef5e7;
+            border: 2px solid #f39c12;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .contraindication-box strong {
+            color: #d68910;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #e53e3e;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c53030;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(229, 62, 62, 0.4);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-secondary {
+            background: #718096;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4a5568;
+        }
+
+        .low-risk-message {
+            background: #f0fff4;
+            border: 2px solid #48bb78;
+            padding: 20px;
+            border-radius: 8px;
+            color: #22543d;
+        }
+
+        .low-risk-message h3 {
+            color: #22543d;
+            margin-bottom: 10px;
+        }
+
+        .outcome-section {
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .outcome-section h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .outcome-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .feedback-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .feedback-message.show {
+            display: block;
+        }
+
+        .feedback-message.success {
+            background: #f0fff4;
+            color: #22543d;
+            border: 1px solid #48bb78;
+        }
+
+        .feedback-message.error {
+            background: #fff5f5;
+            color: #742a2a;
+            border: 1px solid #e53e3e;
+        }
+
+        .info-section {
+            background: #ebf8ff;
+            border-left: 4px solid #3182ce;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .info-section h4 {
+            color: #2c5282;
+            margin-bottom: 10px;
+        }
+
+        .info-section ul {
+            margin-left: 20px;
+            color: #2d3748;
+        }
+
+        .info-section li {
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .risk-score {
+            font-size: 48px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            color: #e53e3e;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <span class="header-icon">🫀</span>
+                Aortic Dissection Detection Engine
+            </h1>
+            <p>Early detection system for high-risk aortic dissection cases — Saving lives through pattern recognition</p>
+
+            <div class="stats-bar">
+                <div class="stat">
+                    <div class="stat-value">~40%</div>
+                    <div class="stat-label">Misdiagnosed in ER</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">1-2%</div>
+                    <div class="stat-label">Mortality increase/hour</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">Type A</div>
+                    <div class="stat-label">Surgical Emergency</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Patient Intake Form -->
+            <div class="card">
+                <h2>📋 Patient Intake</h2>
+
+                <div class="form-group">
+                    <label for="patientName">Patient Name</label>
+                    <input type="text" id="patientName" placeholder="e.g., Mr. Park">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" placeholder="e.g., 58" min="0" max="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender">
+                            <option value="">Select...</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="chiefComplaint">Chief Complaint</label>
+                    <select id="chiefComplaint">
+                        <option value="">Select complaint...</option>
+                        <option value="chest_pain">Chest Pain</option>
+                        <option value="back_pain">Back Pain</option>
+                        <option value="both">Chest + Back Pain</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Pain Description (check all that apply)</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="tearing" value="tearing">
+                            <label for="tearing">Tearing sensation</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="sharp" value="sharp">
+                            <label for="sharp">Sharp pain</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="sudden" value="sudden">
+                            <label for="sudden">Sudden onset</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="radiating" value="radiating">
+                            <label for="radiating">Radiating pain</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Risk Factors (check all that apply)</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="hypertension" value="hypertension">
+                            <label for="hypertension">Hypertension</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="marfan" value="marfan">
+                            <label for="marfan">Marfan Syndrome / Ehlers-Danlos</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="aneurysm" value="aneurysm">
+                            <label for="aneurysm">History of Aneurysm</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="unequalPulse" value="unequalPulse">
+                            <label for="unequalPulse">Unequal Pulses / BP in arms</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="syncope" value="syncope">
+                            <label for="syncope">Syncope (loss of consciousness)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="systolicBP">Systolic BP</label>
+                        <input type="number" id="systolicBP" placeholder="e.g., 160" min="0" max="300">
+                    </div>
+                    <div class="form-group">
+                        <label for="heartRate">Heart Rate</label>
+                        <input type="number" id="heartRate" placeholder="e.g., 88" min="0" max="300">
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="analyzeRisk()">
+                        <span>🔍</span> Analyze Risk
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetForm()">
+                        <span>🔄</span> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Risk Assessment Panel -->
+            <div class="card">
+                <h2>⚕️ Risk Assessment</h2>
+
+                <div id="riskPanel">
+                    <div style="text-align: center; padding: 60px 20px; color: #a0aec0;">
+                        <div style="font-size: 64px; margin-bottom: 20px;">🔍</div>
+                        <p>Complete patient intake form and click "Analyze Risk" to assess aortic dissection probability</p>
+                    </div>
+                </div>
+
+                <div id="alertPanel" class="alert-panel">
+                    <!-- High Risk Alert -->
+                    <div class="alert-box">
+                        <div class="alert-header">
+                            <div class="alert-icon">🚨</div>
+                            <div>
+                                <div class="alert-title">HIGH DISSECTION RISK</div>
+                                <div class="alert-subtitle">Immediate intervention required</div>
+                            </div>
+                        </div>
+
+                        <div class="risk-score" id="riskScore"></div>
+
+                        <div class="risk-factors-list">
+                            <h4>Detected Risk Factors:</h4>
+                            <ul id="detectedFactors"></ul>
+                        </div>
+
+                        <div class="recommendation-box">
+                            <h4>🏥 URGENT RECOMMENDATIONS:</h4>
+                            <p>
+                                1. <strong>Order CT Angiogram IMMEDIATELY</strong><br>
+                                2. Page vascular surgery / cardiothoracic surgery<br>
+                                3. Establish large-bore IV access<br>
+                                4. Keep patient NPO (nothing by mouth)<br>
+                                5. Control blood pressure (target SBP 100-120 mmHg)
+                            </p>
+                        </div>
+
+                        <div class="contraindication-box">
+                            <strong>⚠️ CRITICAL CONTRAINDICATIONS:</strong>
+                            DO NOT administer thrombolytics (tPA) or anticoagulation unless MI is definitively ruled out.
+                            Aortic dissection with thrombolytics = catastrophic outcome.
+                        </div>
+
+                        <div class="button-group">
+                            <button class="btn btn-danger" onclick="orderCT()">
+                                <span>🏥</span> Order CT Angio
+                            </button>
+                            <button class="btn btn-danger" onclick="pageSurgery()">
+                                <span>📟</span> Page Surgery
+                            </button>
+                        </div>
+
+                        <div class="outcome-section">
+                            <h3>📊 Outcome Tracking (Feedback Loop)</h3>
+                            <div class="outcome-buttons">
+                                <button class="btn btn-success" onclick="recordOutcome('confirmed')">
+                                    ✅ Dissection Confirmed
+                                </button>
+                                <button class="btn btn-secondary" onclick="recordOutcome('ruled-out')">
+                                    ❌ Ruled Out
+                                </button>
+                            </div>
+                            <div id="feedbackMessage" class="feedback-message"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="lowRiskPanel" class="alert-panel">
+                    <div class="low-risk-message">
+                        <h3>✅ Low Risk Assessment</h3>
+                        <p>Based on current data, aortic dissection risk appears low. However, maintain clinical vigilance and consider dissection if:</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>Pain pattern changes</li>
+                            <li>Additional risk factors emerge</li>
+                            <li>Patient condition deteriorates</li>
+                        </ul>
+                        <p style="margin-top: 15px;"><strong>Recommendation:</strong> Continue standard chest pain workup. Monitor vitals closely.</p>
+                    </div>
+
+                    <div class="outcome-section">
+                        <h3>📊 Final Diagnosis (Optional)</h3>
+                        <div class="outcome-buttons">
+                            <button class="btn btn-success" onclick="recordOutcome('true-negative')">
+                                ✅ Correct - No Dissection
+                            </button>
+                            <button class="btn btn-danger" onclick="recordOutcome('false-negative')">
+                                ⚠️ Missed - Was Dissection
+                            </button>
+                        </div>
+                        <div id="lowRiskFeedback" class="feedback-message"></div>
+                    </div>
+                </div>
+
+                <!-- Clinical Info -->
+                <div class="info-section">
+                    <h4>📚 Clinical Reference: Stanford Classification</h4>
+                    <ul>
+                        <li><strong>Type A:</strong> Involves ascending aorta → Surgical emergency</li>
+                        <li><strong>Type B:</strong> Descending aorta only → Often medical management</li>
+                        <li>Time = tissue: Each hour delays → 1-2% mortality increase</li>
+                        <li>Classic triad: Tearing pain + BP differential + widened mediastinum</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Risk calculation engine
+        function analyzeRisk() {
+            // Collect patient data
+            const patientName = document.getElementById('patientName').value || 'Patient';
+            const age = parseInt(document.getElementById('age').value) || 0;
+            const chiefComplaint = document.getElementById('chiefComplaint').value;
+
+            // Pain descriptors
+            const tearing = document.getElementById('tearing').checked;
+            const sharp = document.getElementById('sharp').checked;
+            const sudden = document.getElementById('sudden').checked;
+            const radiating = document.getElementById('radiating').checked;
+
+            // Risk factors
+            const hypertension = document.getElementById('hypertension').checked;
+            const marfan = document.getElementById('marfan').checked;
+            const aneurysm = document.getElementById('aneurysm').checked;
+            const unequalPulse = document.getElementById('unequalPulse').checked;
+            const syncope = document.getElementById('syncope').checked;
+
+            // Vitals
+            const systolicBP = parseInt(document.getElementById('systolicBP').value) || 0;
+
+            // Calculate risk score
+            let riskScore = 0;
+            const detectedFactors = [];
+
+            // Age > 50 = high risk
+            if (age > 50) {
+                riskScore++;
+                detectedFactors.push(`Age ${age} (>50 years)`);
+            }
+
+            // Chief complaint: chest or back pain
+            if (chiefComplaint === 'chest_pain' || chiefComplaint === 'back_pain' || chiefComplaint === 'both') {
+                riskScore++;
+                const complaintText = {
+                    'chest_pain': 'Chest pain',
+                    'back_pain': 'Back pain',
+                    'both': 'Chest + Back pain'
+                };
+                detectedFactors.push(complaintText[chiefComplaint]);
+            }
+
+            // Pain descriptors (especially tearing)
+            if (tearing) {
+                riskScore += 2; // Tearing is highly specific
+                detectedFactors.push('Tearing pain sensation (highly specific)');
+            }
+            if (sharp) {
+                riskScore++;
+                detectedFactors.push('Sharp pain');
+            }
+            if (sudden) {
+                riskScore++;
+                detectedFactors.push('Sudden onset');
+            }
+            if (radiating) {
+                riskScore++;
+                detectedFactors.push('Radiating pain');
+            }
+
+            // Risk factors
+            if (hypertension) {
+                riskScore++;
+                detectedFactors.push('Hypertension');
+            }
+            if (marfan) {
+                riskScore += 2; // Connective tissue disorders are very high risk
+                detectedFactors.push('Marfan / Ehlers-Danlos Syndrome');
+            }
+            if (aneurysm) {
+                riskScore += 2;
+                detectedFactors.push('History of aortic aneurysm');
+            }
+            if (unequalPulse) {
+                riskScore += 2; // Very specific finding
+                detectedFactors.push('Unequal pulses / BP in arms (highly specific)');
+            }
+            if (syncope) {
+                riskScore++;
+                detectedFactors.push('Syncope');
+            }
+
+            // Elevated BP
+            if (systolicBP > 140) {
+                riskScore++;
+                detectedFactors.push(`Elevated BP (${systolicBP} mmHg)`);
+            }
+
+            // Display results
+            const riskPanel = document.getElementById('riskPanel');
+            const alertPanel = document.getElementById('alertPanel');
+            const lowRiskPanel = document.getElementById('lowRiskPanel');
+
+            // High risk: 2+ factors trigger alert
+            if (riskScore >= 2) {
+                riskPanel.style.display = 'none';
+                alertPanel.classList.add('active');
+                lowRiskPanel.classList.remove('active');
+
+                document.getElementById('riskScore').textContent = `Risk Score: ${riskScore}`;
+
+                const factorsList = document.getElementById('detectedFactors');
+                factorsList.innerHTML = '';
+                detectedFactors.forEach(factor => {
+                    const li = document.createElement('li');
+                    li.textContent = factor;
+                    factorsList.appendChild(li);
+                });
+            } else {
+                riskPanel.style.display = 'none';
+                alertPanel.classList.remove('active');
+                lowRiskPanel.classList.add('active');
+            }
+        }
+
+        function orderCT() {
+            alert('✅ CT Angiogram ordered!\n\nRadiology notified - STAT chest/abdomen/pelvis CT with IV contrast.\nEstimated completion: 15-20 minutes.');
+        }
+
+        function pageSurgery() {
+            alert('📟 Surgery Team Paged!\n\nCardiothoracic surgery on-call notified.\nResponse time: 5-10 minutes.\nOR being prepared for potential emergency intervention.');
+        }
+
+        function recordOutcome(outcome) {
+            const feedbackMessage = document.getElementById('feedbackMessage');
+            const lowRiskFeedback = document.getElementById('lowRiskFeedback');
+
+            const messages = {
+                'confirmed': {
+                    text: '✅ Outcome recorded: Dissection CONFIRMED. This case validates the engine\'s prediction. Patient outcome and intervention time logged for algorithm refinement.',
+                    type: 'success'
+                },
+                'ruled-out': {
+                    text: '✅ Outcome recorded: Dissection RULED OUT. This was a false positive. Data logged to improve specificity and reduce unnecessary alerts.',
+                    type: 'error'
+                },
+                'true-negative': {
+                    text: '✅ Outcome recorded: Correctly identified as LOW RISK. Engine performed well - no dissection found.',
+                    type: 'success'
+                },
+                'false-negative': {
+                    text: '🚨 CRITICAL: Missed dissection case logged. This false negative will be analyzed to improve detection sensitivity. Algorithm refinement needed.',
+                    type: 'error'
+                }
+            };
+
+            const message = messages[outcome];
+            const targetElement = (outcome === 'confirmed' || outcome === 'ruled-out') ? feedbackMessage : lowRiskFeedback;
+
+            targetElement.textContent = message.text;
+            targetElement.className = `feedback-message show ${message.type}`;
+
+            // Store outcome for analytics (in real system, would POST to backend)
+            console.log('Outcome logged:', {
+                timestamp: new Date().toISOString(),
+                outcome: outcome,
+                patientData: {
+                    age: document.getElementById('age').value,
+                    complaint: document.getElementById('chiefComplaint').value
+                }
+            });
+        }
+
+        function resetForm() {
+            // Reset form
+            document.getElementById('patientName').value = '';
+            document.getElementById('age').value = '';
+            document.getElementById('gender').value = '';
+            document.getElementById('chiefComplaint').value = '';
+            document.getElementById('systolicBP').value = '';
+            document.getElementById('heartRate').value = '';
+
+            // Uncheck all checkboxes
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+
+            // Reset display
+            document.getElementById('riskPanel').style.display = 'block';
+            document.getElementById('alertPanel').classList.remove('active');
+            document.getElementById('lowRiskPanel').classList.remove('active');
+
+            // Clear feedback messages
+            document.getElementById('feedbackMessage').className = 'feedback-message';
+            document.getElementById('lowRiskFeedback').className = 'feedback-message';
+        }
+
+        // Example: Pre-fill with Mr. Park scenario
+        function loadExampleCase() {
+            document.getElementById('patientName').value = 'Mr. Park';
+            document.getElementById('age').value = '58';
+            document.getElementById('gender').value = 'male';
+            document.getElementById('chiefComplaint').value = 'both';
+            document.getElementById('tearing').checked = true;
+            document.getElementById('sharp').checked = true;
+            document.getElementById('hypertension').checked = true;
+            document.getElementById('unequalPulse').checked = true;
+            document.getElementById('systolicBP').value = '160';
+            document.getElementById('heartRate').value = '88';
+
+            // Auto-analyze after a brief delay
+            setTimeout(() => analyzeRisk(), 500);
+        }
+
+        // Optional: Load example case on page load for demo
+        // Uncomment the line below to auto-load the Mr. Park example:
+        // window.addEventListener('DOMContentLoaded', loadExampleCase);
+    </script>
+</body>
+</html>
